@@ -1,0 +1,14 @@
+fastapi==0.110.0
+uvicorn==0.29.0
+asyncpg==0.29.0
+greenlet==3.1.1
+pydantic==2.10.6
+pydantic-settings==2.8.1
+alembic==1.13.1
+# Dev tools
+pre-commit==3.7.0
+mypy==1.9.0
+pytest==8.3.5
+pytest-mock==3.14.0
+pytest-asyncio==0.26.0
+pytest-cov==6.1.1

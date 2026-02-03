@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.sqlite3
+.vscode/
+.idea/
+.git/
+venv/
+dist/
+build/
+*.egg-info/
+*.tar.gz
+*.whl
+*.zip

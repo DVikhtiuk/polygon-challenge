@@ -5,10 +5,8 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from app.core.settings import settings
-from app.db.database import (
-    Base,
-)  # TODO Note that we need to import 'Base' from models folder in the future, not from db package
+from app.models import Base
+from app.settings import settings
 
 config = context.config
 

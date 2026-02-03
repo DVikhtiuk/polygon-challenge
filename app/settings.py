@@ -1,9 +1,11 @@
+import logging
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
@@ -18,17 +20,17 @@ class Settings(BaseSettings):
     db_port: int
     db_user: str
     db_password: str
-    log_level: str = "INFO"
 
     # FastAPI APP
     app_host: str
     app_port: int
 
-    # Auth
-    secret_key: str
-    refresh_token_secret_key: str
-    refresh_token_expire_days: int = 15
-    algorithm: str
+    # Logging
+    log_level: str = Field(default="INFO", description="Logging level")
+    log_format: str = Field(
+        default="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        description="Logging format",
+    )
 
     @property
     def database_url(self) -> str:
@@ -38,6 +40,13 @@ class Settings(BaseSettings):
         return f"postgresql+asyncpg://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
 
     model_config = SettingsConfigDict(env_file=str(ROOT_DIR / ".env"), extra="ignore")
+
+    def setup_logging(self):
+        """Setup logging configuration."""
+        logging.basicConfig(
+            level=getattr(logging, self.log_level.upper()),
+            format=self.log_format,
+        )
 
 
 def get_settings() -> Settings:

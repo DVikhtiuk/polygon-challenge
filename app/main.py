@@ -7,7 +7,7 @@ import uvicorn
 
 from app.database import async_engine
 from app.settings import settings
-
+from app.api.v1.endpoints.fields import router as api_router
 
 settings.setup_logging()
 logger = logging.getLogger(__name__)
@@ -53,6 +53,12 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+
+app.include_router(
+    api_router,
+    prefix="/api",
 )
 
 

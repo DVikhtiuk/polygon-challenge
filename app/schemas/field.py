@@ -3,27 +3,13 @@ from typing import List, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, ConfigDict
-from shapely.geometry import Polygon, shape
-from shapely.validation import explain_validity
-import math
 
 
 class GeoJSONGeometry(BaseModel):
     """
     GeoJSON Polygon geometry.
 
-    Format:
-    {
-        "type": "Polygon",
-        "coordinates": [
-            [
-                [lon1, lat1],
-                [lon2, lat2],
-                [lon3, lat3],
-                [lon1, lat1]  # Must be closed
-            ]
-        ]
-    }
+    Basic validation only - detailed validation happens in Service Layer.
     """
 
     type: Literal["Polygon"] = Field(
@@ -38,65 +24,26 @@ class GeoJSONGeometry(BaseModel):
 
     @field_validator("coordinates")
     @classmethod
-    def validate_polygon(cls, v: List[List[List[float]]]) -> List[List[List[float]]]:
+    def validate_basic_structure(
+        cls, v: List[List[List[float]]]
+    ) -> List[List[List[float]]]:
         """
-        Validate polygon geometry:
-        1. Has exterior ring
-        2. Ring is closed (first == last point)
-        3. At least 4 points (3 vertices + closing point)
-        4. Valid geometry (no self-intersections)
-        5. Minimum area >= 0.1 ha
+        Basic structure validation only.
+
+        Detailed validation (closed polygon, self-intersections, area)
+        happens in FieldService._validate_geometry()
         """
         if not v or len(v) == 0:
             raise ValueError("Polygon must have at least one ring")
 
         exterior_ring = v[0]
 
-        # Check minimum points
+        # Only check minimum points (Pydantic level)
         if len(exterior_ring) < 4:
             raise ValueError(
                 f"Polygon must have at least 4 points (3 vertices + closing point), "
                 f"got {len(exterior_ring)}"
             )
-
-        # Check if closed
-        first_point = exterior_ring[0]
-        last_point = exterior_ring[-1]
-
-        if first_point != last_point:
-            raise ValueError(
-                f"Polygon must be closed (first point must equal last point). "
-                f"First: {first_point}, Last: {last_point}"
-            )
-
-        # Validate using Shapely
-        try:
-            geom_dict = {"type": "Polygon", "coordinates": v}
-            polygon: Polygon = shape(geom_dict)
-
-            if not polygon.is_valid:
-                reason = explain_validity(polygon)
-                raise ValueError(f"Invalid polygon geometry: {reason}")
-
-            # Calculate area (approximate conversion to hectares)
-            centroid_lat = polygon.centroid.y
-            area_deg2 = polygon.area
-
-            # Convert to square meters
-            meters_per_degree_lon = 111320 * math.cos(math.radians(centroid_lat))
-            meters_per_degree_lat = 111320
-            area_m2 = area_deg2 * meters_per_degree_lon * meters_per_degree_lat
-            area_ha = area_m2 / 10000  # 1 ha = 10,000 m²
-
-            if area_ha < 0.1:
-                raise ValueError(
-                    f"Polygon area must be at least 0.1 hectares, got {area_ha:.4f} ha"
-                )
-
-        except ValueError:
-            raise
-        except Exception as e:
-            raise ValueError(f"Error validating polygon geometry: {str(e)}")
 
         return v
 
@@ -232,15 +179,21 @@ class FieldListItem(BaseModel):
 
 
 class FieldListResponse(BaseModel):
-    """Schema for paginated field list response."""
+    """Schema for paginated field list response with pagination metadata."""
 
     total: int = Field(..., description="Total number of fields matching filters")
+    page: int = Field(..., description="Current page number (1-indexed)")
+    page_size: int = Field(..., description="Number of items per page")
+    total_pages: int = Field(..., description="Total number of pages")
     fields: List[FieldListItem] = Field(..., description="List of fields")
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "total": 150,
+                "page": 1,
+                "page_size": 50,
+                "total_pages": 3,
                 "fields": [
                     {
                         "id": "550e8400-e29b-41d4-a716-446655440000",
